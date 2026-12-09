@@ -65,7 +65,7 @@ wait 0.3
 
 button 포스코이앤씨
 wait 0.3
-button 9.
+button 11.
 wait 4
 capture 05_incheon_site            # 랜드마크 인천대교 현장 (바다는 0 m로 평평)
 button 대안

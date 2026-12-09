@@ -72,7 +72,7 @@ namespace CivilTwin.Core
         }
 
         public static string KindName(StructureKind kind) =>
-            kind == StructureKind.Dam ? "댐" : kind == StructureKind.Tunnel ? "터널" : "교량";
+            kind == StructureKind.Dam ? "댐" : kind == StructureKind.Tunnel ? "터널" : kind == StructureKind.Tower ? "고층 건물" : kind == StructureKind.Breakwater ? "방파제" : "교량";
 
         // ── 1. 요약 ───────────────────────────────────────────
 
@@ -83,9 +83,9 @@ namespace CivilTwin.Core
             sb.AppendLine();
             sb.AppendLine("| 항목 | 값 |");
             sb.AppendLine("|---|---|");
-            sb.AppendLine("| 착공 ~ 준공 (자료) | " + D(s.ProjectStart) + " ~ " + D(s.Completion) + " (" + N0(actual) + "일) |");
+            sb.AppendLine("| 착공 ~ 준공 " + (s.Planned ? "목표" : "(자료)") + " | " + D(s.ProjectStart) + " ~ " + D(s.Completion) + " (" + N0(actual) + "일) |");
             sb.AppendLine("| 논리 공정 (CPM) | " + N0(r.ProjectDuration) + "일 → " + D(s.ProjectStart.AddDays(r.ProjectDuration)) + " |");
-            sb.AppendLine("| 차이 | 실제가 " + N0(actual - r.ProjectDuration) + "일 길다 |");
+            sb.AppendLine(s.Planned ? "| 목표까지 여유 | " + N0(actual - r.ProjectDuration) + "일 (계획: 작업 날짜는 계산) |" : "| 차이 | 실제가 " + N0(actual - r.ProjectDuration) + "일 길다 |");
             sb.AppendLine("| 주공정 | " + string.Join(" → ", CriticalNames(s, r)) + " |");
             int late = MostLate(s, r, out double lateDays);
             if (lateDays > 0.5)
@@ -160,6 +160,13 @@ namespace CivilTwin.Core
         {
             sb.AppendLine("## 3. 논리 공정과 실제 날짜");
             sb.AppendLine();
+            if (s.Planned)
+            {
+                sb.AppendLine("시공 중인 현장의 계획이라 실제 날짜는 착공일과 준공 목표뿐이다. 작업 날짜는 위 논리 공정 그대로이고, 목표까지 남는 날은 요약 표의 \"목표까지 여유\"다. "
+                    + "공사가 진행되면 이 절에 실제 날짜를 넣어 계획과 비교한다.");
+                sb.AppendLine();
+                return;
+            }
             sb.AppendLine("| 작업 | 논리 시작 ~ 끝 | 실제 시작 ~ 끝 (자료) | 시작 차이 | 가장 늦은 시작을 넘긴 날 |");
             sb.AppendLine("|---|---|---|---|---|");
             for (int i = 0; i < s.Works.Count; i++)

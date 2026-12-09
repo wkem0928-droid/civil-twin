@@ -67,6 +67,10 @@ namespace CivilTwin.Runtime
             if (damStage != null && damStage.Visible) return;
             var bridgeStage = GetComponent<BridgeStage3D>();   // 교량 3D도 화면을 넓게 쓴다
             if (bridgeStage != null && bridgeStage.Visible) return;
+            var towerStage = GetComponent<TowerStage3D>();   // 고층 건물 3D도 (2026-12-09)
+            if (towerStage != null && towerStage.Visible) return;
+            var breakwaterStage = GetComponent<BreakwaterStage3D>();   // 방파제 3D도 (2026-12-09)
+            if (breakwaterStage != null && breakwaterStage.Visible) return;
 
             if (_box == null)
             {

@@ -187,6 +187,8 @@ namespace CivilTwin.Runtime
             GetOrAdd<DamSectionView>().Initialize(this);    // 댐 시공 단계 · 존 단면 (2026-11-22)
             GetOrAdd<DamStage3D>().Initialize(grid, frame, GetComponent<DamSectionView>());   // 같은 단계의 3D (2026-11-22)
             GetOrAdd<BridgeStage3D>().Initialize(frame, GetComponent<DamSectionView>());     // 교량 단계 3D (2026-11-27, 인천대교)
+            GetOrAdd<TowerStage3D>().Initialize(frame, GetComponent<DamSectionView>());      // 고층 건물 단계 3D (2026-12-09, 마리나베이샌즈)
+            GetOrAdd<BreakwaterStage3D>().Initialize(frame, GetComponent<DamSectionView>()); // 방파제 단계 3D (2026-12-09, 한라 새만금)
             HudLayout.Reset();
 
             // 범례: 색이 몇 m를 뜻하는지 보여 준다. 현장마다 표고 범위가 다르므로 다시 만든다.

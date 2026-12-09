@@ -51,7 +51,7 @@ button 처음 상태로
 button 화면
 button 대우건설
 wait 0.3
-button 9.
+button 11.
 wait 4
 button 대안
 wait 0.3
@@ -75,4 +75,19 @@ wait 0.3
 button 댐 시공 단계
 wait 0.8
 capture 07_yecheon_stage
+key Escape
+wait 0.3
+# 2026-12-09: 한라 새만금 방파제 (실행 파일에서도)
+button DL이앤씨
+wait 0.3
+button 10.
+wait 4
+button 대안
+wait 0.3
+button 방파제 시공 단계
+wait 0.5
+button 6 거치
+button 3D로 보기
+wait 1.5
+capture 08_halla_3d
 quit

@@ -1,0 +1,55 @@
+# 2026-12-09 쌍용건설 마리나베이샌즈 호텔: 현장, 고층 건물 공정표, 시공 단계(단면·3D), 보고서
+
+wait 4
+button 현대건설
+wait 0.3
+button 9.
+wait 4
+capture 00_site
+button 대안
+wait 0.3
+button 고층 건물 네트워크 공정표
+wait 1
+capture 01_schedule
+button 대안
+wait 0.3
+button 고층 건물 시공 단계
+wait 0.5
+button 1 수주
+wait 0.5
+capture 02_award
+button 3 경사
+wait 0.5
+capture 03_struts
+button 4 23층
+wait 0.5
+capture 04_join
+button 6 상량
+wait 0.5
+capture 05_topout
+button 8 브리지
+wait 0.5
+capture 06_lifting
+button 10 준공
+wait 0.5
+capture 07_complete
+button 3D로 보기
+wait 1
+button 3 경사
+wait 1
+capture 10_3d_struts
+button 4 23층
+wait 1
+capture 11_3d_join
+button 8 브리지
+wait 1
+capture 12_3d_lifting
+button 10 준공
+wait 1
+capture 13_3d_complete
+button 단면으로 보기
+wait 0.5
+button 보고서 저장
+wait 1
+capture 14_report_saved
+quit

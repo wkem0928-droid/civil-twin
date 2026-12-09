@@ -119,7 +119,7 @@ namespace CivilTwin.Runtime
             GUI.Label(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 340f, 22f),
                 ShortTitle(s.Title) + " 네트워크 공정표 — 논리 " + N0(logicEnd) + "일 (" + Date(s, logicEnd) + ")"
                 + (Math.Abs(logicEnd - baseEnd) > 0.5 ? " [지연 " + Signed(logicEnd - baseEnd) + "일]" : "")
-                + " · 실제 " + N0(actualEnd) + "일 (" + s.Completion.ToString("yyyy.M.d", Invariant) + ")", _title);
+                + (s.Planned ? " · 목표 " : " · 실제 ") + N0(actualEnd) + "일 ("  + s.Completion.ToString("yyyy.M.d", Invariant) + ")", _title);
             InfoBox.Button(new Rect(panel.xMax - 96f, panel.y + 6f, 84f, 22f), "닫기 (Esc)", () => IsOpen = false);
             InfoBox.Button(new Rect(panel.xMax - 214f, panel.y + 6f, 112f, 22f), s.Name == "소양강댐" ? "존 단면 보기" : "단계 보기", OpenSection);
             InfoBox.Button(new Rect(panel.xMax - 314f, panel.y + 6f, 94f, 22f), "보고서 저장", () => SaveReport());
@@ -166,7 +166,8 @@ namespace CivilTwin.Runtime
                 Fill(new Rect(x1, y + rowH * 0.18f, Mathf.Max(2f, x2 - x1), rowH * 0.42f), crit ? CriticalColor : NormalColor);
                 if (logic.TotalFloat[i] > 0.5) Fill(new Rect(x2, y + rowH * 0.37f, X(logic.LateFinish[i]) - x2, 2f), new Color(0.8f, 0.8f, 0.8f, 0.7f));
                 float a1 = X(s.Day(w.Start)), a2 = X(s.Day(w.Finish));
-                Fill(new Rect(a1, y + rowH * 0.68f, Mathf.Max(2f, a2 - a1), Mathf.Max(3f, rowH * 0.16f)), ActualColor);
+                if (!s.Planned)   // 시공 중인 계획(2026-12-09 한라)은 실제 날짜가 없어 노란 막대를 그리지 않는다
+                    Fill(new Rect(a1, y + rowH * 0.68f, Mathf.Max(2f, a2 - a1), Mathf.Max(3f, rowH * 0.16f)), ActualColor);
                 if (i == _selected) Fill(new Rect(chartX, y, chartW, 1f), new Color(1f, 0.82f, 0.25f, 0.5f));
 
                 // 선행 → 후행 (꺾은 선: 선행 끝에서 가로로, 후행 시작에서 세로로)
@@ -193,7 +194,8 @@ namespace CivilTwin.Runtime
             // 범례 + 사건 설명
             float ly = rowsTop + rowH * n + 2f;
             GUI.Label(new Rect(panel.x + 12f, ly, panel.width - 24f, 16f),
-                "막대: 빨강 = 주공정, 파랑 = 여유 있음, 회색 줄 = 여유, 노랑 = 실제 날짜 / 세로선: 빨강 = 논리 준공, 노랑 = 실제 준공 / ● = 주공정 작업", _small);
+                s.Planned ? "시공 중인 현장의 계획: 막대는 물량 ÷ 속도 ÷ 해상 가동률로 계산한 날짜 (실제 날짜 없음) / 빨강 = 주공정, 파랑 = 여유 있음, 회색 줄 = 여유 / 세로선: 빨강 = 논리 준공, 노랑 = 준공 목표"
+                : "막대: 빨강 = 주공정, 파랑 = 여유 있음, 회색 줄 = 여유, 노랑 = 실제 날짜 / 세로선: 빨강 = 논리 준공, 노랑 = 실제 준공 / ● = 주공정 작업", _small);
             var events = new System.Text.StringBuilder();
             for (int m = 0; m < s.Milestones.Count; m++)
                 events.Append(Circled(m) + " " + s.Milestones[m].date.ToString("yy.M", Invariant) + " " + Short(s.Milestones[m].text) + "   ");
@@ -262,7 +264,7 @@ namespace CivilTwin.Runtime
             double late = s.LateBeyondFloat(logic, i);
             string head = w.Name + (logic.Critical[i] ? "  [주공정]" : "  [여유 " + N0(logic.TotalFloat[i]) + "일]")
                 + "   논리 " + Date(s, logic.EarlyStart[i]) + " ~ " + Date(s, logic.EarlyFinish[i]) + " (" + N0(w.Days + _delays[i]) + "일), 가장 늦은 시작 " + Date(s, logic.LateStart[i])
-                + "   실제 " + w.Start.ToString("yyyy.M.d", Invariant) + " ~ " + w.Finish.ToString("yyyy.M.d", Invariant)
+                + (s.Planned ? "   (계획 — 실제 날짜 없음)" : "   실제 " + w.Start.ToString("yyyy.M.d", Invariant) + " ~ " + w.Finish.ToString("yyyy.M.d", Invariant))
                 + (late > 0.5 ? " → 여유를 " + N0(late) + "일 넘겨 늦게 시작" : "");
             GUI.Label(new Rect(r.x, r.y, r.width - 250f, 20f), head, _label);
             string body = "무엇을: " + w.What + "\n왜: " + w.Why + "\n장비: " + w.Equipment

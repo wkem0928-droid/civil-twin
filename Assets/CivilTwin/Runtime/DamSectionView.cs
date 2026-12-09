@@ -62,6 +62,10 @@ namespace CivilTwin.Runtime
 
         /// <summary>교량 현장이면 그 교량 (BridgeStage3D가 본다), 지금 현장의 공정</summary>
         public BridgeSpec Bridge => _bridge;
+        /// <summary>고층 건물 현장이면 그 건물 (TowerStage3D가 본다, 2026-12-09 마리나베이샌즈)</summary>
+        public TowerSpec Tower => _tower;
+        /// <summary>방파제 현장이면 그 방파제 (BreakwaterStage3D가 본다, 2026-12-09 한라 새만금)</summary>
+        public BreakwaterSpec Breakwater => _breakwater;
         public ConstructionSchedule Schedule => _schedule;
 
         /// <summary>
@@ -115,7 +119,9 @@ namespace CivilTwin.Runtime
                 _dam = _schedule != null && _schedule.Kind == StructureKind.Dam && _section == null ? SiteStructures.FindDam(file) : null;
                 _bridge = _schedule != null && _schedule.Kind == StructureKind.Bridge ? BridgeStructures.Find(file) : null;
                 _plant = _schedule != null && _schedule.Kind == StructureKind.Dam && _section == null ? PumpedStorageStructures.Find(file) : null;
-                Is3D = Is3D && (_section != null || _bridge != null);
+                _tower = _schedule != null && _schedule.Kind == StructureKind.Tower ? TowerStructures.Find(file) : null;
+                _breakwater = _schedule != null && _schedule.Kind == StructureKind.Breakwater ? BreakwaterStructures.Find(file) : null;
+                Is3D = Is3D && (_section != null || _bridge != null || _tower != null || _breakwater != null);
                 _steps = _schedule != null ? _schedule.Steps : null;
                 if (_steps != null) _date = _steps[0].Date;
                 if (_schedule == null) IsOpen = false;
@@ -208,6 +214,7 @@ namespace CivilTwin.Runtime
 
             // 1줄: 제목, 3D ↔ 단면, 닫기
             string heading = _bridge != null && Is3D ? _schedule.Name + " 시공 단계 — 3D (실제 노선, 마우스로 돌려 보기)   "
+                : (_tower != null || _breakwater != null) && Is3D ? _schedule.Name + " 시공 단계 — 3D (실제 위치, 마우스로 돌려 보기)   "
                 : _section == null ? _schedule.Name + " 시공 단계 — " + GenericCaption() + "   "
                 : Is3D ? "소양강댐 시공 단계 — 3D (마우스로 돌려 보기, 휠 확대)   "
                 : "소양강댐 시공 단계 — 존 단면 (댐 축에 수직, 왼쪽 = 상류, 가로·세로 같은 축척)   ";
@@ -215,7 +222,7 @@ namespace CivilTwin.Runtime
             if (_section != null)
                 InfoBox.Button(new Rect(panel.xMax - 384f, panel.y + 6f, 164f, 22f),
                     CrestByFlood ? "마루 도달: 8·19 (기사)" : "마루 도달: 11.10 (완공)", ToggleCrestScenario, CrestByFlood);
-            if (_section != null || _bridge != null)
+            if (_section != null || _bridge != null || _tower != null || _breakwater != null)
                 InfoBox.Button(new Rect(panel.xMax - 214f, panel.y + 6f, 110f, 22f), Is3D ? (_bridge != null ? "측면으로 보기" : "단면으로 보기") : "3D로 보기", () => Is3D = !Is3D, Is3D);
             InfoBox.Button(new Rect(panel.xMax - 96f, panel.y + 6f, 84f, 22f), "닫기 (Esc)", () => { IsOpen = false; _playing = false; });
 
@@ -261,6 +268,29 @@ namespace CivilTwin.Runtime
                         + bs.PylonHeight.ToString("0", Invariant) + " m, 케이블 " + bs.Cables.Count + "개 (그림용 60 m 간격)\n"
                         + "<color=#bbbbbb>노선: OpenStreetMap. 크기·순서는 표준 공정(가정)의 진행률로 그렸다.</color>", _text);
                 }
+                else if (_tower != null)
+                {
+                    var box = new Rect(panel.x, HudMode.GuiHeight - 162f, 440f, 150f);   // 왼쪽 아래 (건물을 가리지 않게)
+                    HudStyle.DrawBox(box);
+                    HudLayout.Register(box);
+                    TowerState ts = TowerProgress.At(_tower, _schedule, _date);
+                    GUI.Label(new Rect(box.x + 8f, box.y + 6f, box.width - 16f, box.height - 12f),
+                        "<b>" + st.Title + "</b>  (" + _date.ToString("yyyy.M.d", Invariant) + ")\n" + st.Text + "\n\n"
+                        + "골조 " + ts.Floors.ToString("0", Invariant) + " / " + _tower.Floors + "층, 가설 스트럿 " + ts.Struts.Count + "단, 스카이파크 " + ts.LiftedSegments + " / " + _tower.Segments.Count + "조각 (주황 = 짓는 중)\n"
+                        + "<color=#bbbbbb>위치: OpenStreetMap. 동 모양·조각 순서는 그림용 가정, 날짜는 자료와 역산.</color>", _text);
+                }
+                else if (_breakwater != null)
+                {
+                    var box = new Rect(panel.x, HudMode.GuiHeight - 180f, 440f, 168f);
+                    HudStyle.DrawBox(box);
+                    HudLayout.Register(box);
+                    BreakwaterState bs = BreakwaterProgress.At(_breakwater, _schedule, _date);
+                    GUI.Label(new Rect(box.x + 8f, box.y + 6f, box.width - 16f, box.height - 12f),
+                        "<b>" + st.Title + "</b>  (" + _date.ToString("yyyy.M.d", Invariant) + ")\n" + st.Text + "\n\n"
+                        + "케이슨 만듦 " + bs.CaissonsMade + " / 놓음 " + bs.CaissonsSet + " / " + _breakwater.Caissons + "함, 상치 " + (bs.Cap * 100).ToString("0", Invariant) + " % (주황 = 놓는 중)\n"
+                        + "이달 해상 가동률 (기상청 파고 10년 통계로 계절 반영): " + (_breakwater.MarineRate * BreakwaterStructures.WestSeaCalmShare[_date.Month - 1] / BreakwaterStructures.WestSeaCalmMean * 100).ToString("0.0", Invariant) + " %\n"
+                        + "<color=#bbbbbb>배 = 그날 하는 해상 작업 (지반 개량선 · 사석 운반선 · 기중기선, 그림용 크기). 물속은 단면에서 본다. 위치: OpenStreetMap, 날짜는 계획(가정).</color>", _text);
+                }
                 else Draw3DPanels(panel.yMax + 8f, st, fill);
                 HudToast.Draw();
                 return;
@@ -282,6 +312,8 @@ namespace CivilTwin.Runtime
                 else if (_dam != null) DrawDamOutline(drawing);
                 else if (_bridge != null) DrawBridgeElevation(drawing);
                 else if (_plant != null) DrawPumpedStorage(drawing);
+                else if (_tower != null) DrawTowerElevation(drawing);
+                else if (_breakwater != null) DrawBreakwater(drawing);
                 HudStyle.DrawBox(text);
                 GUI.Label(new Rect(text.x + 8f, text.y + 6f, text.width - 16f, text.height - 12f), BuildGenericText(st), _text);
             }
@@ -312,12 +344,16 @@ namespace CivilTwin.Runtime
         private ScheduleWork MainWork() =>
             _schedule.Kind == StructureKind.Tunnel ? Work("본선 굴착 (양 끝 막장)")
             : _schedule.Kind == StructureKind.Bridge ? Work("사장교 상판·케이블")
+            : _schedule.Kind == StructureKind.Tower ? _schedule.Works[1]
+            : _schedule.Kind == StructureKind.Breakwater ? _schedule.Works[4]
             : Work("본댐 축조 (석괴)") ?? Work("본댐 성토") ?? Work("수로터널·수직갱");
 
         private string GenericCaption() =>
             _tunnel != null ? "터널 종단 (막장 진행·라이닝, 일정 속도 그림용)" : _dam != null ? "댐 단면 (왼쪽 = 상류, 축조 높이 그림용)"
             : _bridge != null ? "교량 측면 (왼쪽 = 영종, 세로 과장)"
-            : _plant != null ? "상부댐 · 하부댐 단면과 지하 작업 (그림용)" : "공정";
+            : _plant != null ? "상부댐 · 하부댐 단면과 지하 작업 (그림용)"
+            : _tower != null ? "1동 단면 · 세 동 측면 (같은 축척, 모양 그림용)"
+            : _breakwater != null ? "표준단면 · 연장 250 m 평면 (그림용)" : "공정";
 
         private BridgeSpec _bridge;
         private PumpedStoragePlant _plant;
@@ -435,6 +471,199 @@ namespace CivilTwin.Runtime
             GUI.Label(new Rect(r.xMax - 70f, r.y + 2f, 70f, 16f), "송도 →", _small);
             float horizontal = (float)((s1 - s0) / (r.width - 20f));
             GUI.Label(new Rect(r.x + 4f, seaY + 26f, r.width, 16f), "세로를 약 " + (horizontal / (1f / vscale)).ToString("0", Invariant) + "배 과장 (가로 " + ((s1 - s0) / 1000.0).ToString("0.0", Invariant) + " km)", _small);
+        }
+
+        private BreakwaterSpec _breakwater;
+        private static readonly Color SeaColor = new Color(0.30f, 0.50f, 0.72f, 0.55f);
+        private static readonly Color DcmColor = new Color(0.55f, 0.50f, 0.42f);
+        private static readonly Color RubbleColor = new Color(0.72f, 0.66f, 0.52f);
+        private static readonly Color CaissonColor = new Color(0.80f, 0.80f, 0.78f);
+        private static readonly Color CapColor = new Color(0.62f, 0.64f, 0.66f);
+        private static readonly Color ArmorColor = new Color(0.38f, 0.38f, 0.40f);
+
+        /// <summary>
+        /// 방파제 (2026-12-09, HL D&I한라 새만금 신항 연장). 왼쪽: 표준단면 — 높이는 1단계 표준단면도의 DL 값, 가로·세로 같은 축척, 왼쪽 = 바다 쪽.
+        /// 오른쪽: 연장 250 m 평면 (왼쪽 = 새 북쪽 끝, 오른쪽 = 지금 방파제), 케이슨 13함이 하나씩 놓인다.
+        /// </summary>
+        private void DrawBreakwater(Rect r)
+        {
+            BreakwaterSpec b = _breakwater;
+            BreakwaterState bs = BreakwaterProgress.At(b, _schedule, _date);
+            const double DcmBottom = -19.0;   // 그림용 개량 깊이 (자료 없음)
+            double W = b.MoundBottomWidth + 12.0, H = b.Crest + 2.0 - DcmBottom;
+            float secW = r.width * 0.44f;
+            float scale = Mathf.Min((secW - 40f) / (float)W, (r.height - 70f) / (float)H);
+            float x0 = r.x + 30f, yTop = r.y + 26f;
+            float X(double x) => x0 + (float)(x + 6.0) * scale;
+            float Y(double dl) => yTop + (float)(b.Crest + 2.0 - dl) * scale;
+            double bot = b.MoundBottomWidth, slopeRun = b.MoundSlope * b.MoundThickness;
+            double cx0 = slopeRun + b.SeaBerm, cx1 = cx0 + b.CaissonWidth;   // 케이슨 (바다 쪽이 왼쪽)
+
+            Fill(Span(X(-6), X(bot + 6), Y(b.MeanSea), Y(b.SeaBed)), SeaColor);   // 바다 (평균해수면까지)
+            Fill(Span(X(-6), X(bot + 6), Y(b.SeaBed), Y(DcmBottom)), new Color(0.40f, 0.36f, 0.30f));   // 해저 연약층
+            if (bs.Dcm > 0) Fill(Span(X(0), X(bot * bs.Dcm), Y(b.SeaBed), Y(DcmBottom)), DcmColor);
+            if (bs.Mound > 0)
+            {
+                double top = b.SeaBed + b.MoundThickness * bs.Mound;
+                const int strips = 12;
+                for (int k = 0; k < strips; k++)
+                {
+                    double z0 = b.SeaBed + (top - b.SeaBed) * k / strips, z1 = b.SeaBed + (top - b.SeaBed) * (k + 1) / strips;
+                    double inset = b.MoundSlope * ((z0 + z1) / 2 - b.SeaBed);
+                    Fill(Span(X(inset), X(bot - inset), Y(z1), Y(z0)), RubbleColor);
+                }
+            }
+            if (bs.Armor > 0)
+                for (int k = 0; k < 6; k++)
+                {
+                    if (k >= bs.Armor * 6) break;
+                    double xs = slopeRun * (k + 0.5) / 6, z = b.SeaBed + xs / b.MoundSlope;
+                    Fill(Span(X(xs - 0.8), X(xs + 0.8), Y(z + 1.0), Y(z - 0.2)), ArmorColor);
+                    Fill(Span(X(bot - xs - 0.8), X(bot - xs + 0.8), Y(z + 1.0), Y(z - 0.2)), ArmorColor);
+                }
+            if (bs.CaissonsSet > 0 || bs.Setting > 0)
+            {
+                bool working = bs.CaissonsSet == 0;
+                Fill(Span(X(cx0), X(cx1), Y(b.CaissonTop), Y(b.MoundTop)), working ? WorkingColor : CaissonColor);
+                Fill(Span(X(cx0 + 0.4), X(cx0 + 6.2), Y(b.CaissonTop - 0.4), Y(b.MoundTop + 4.0)), new Color(0.55f, 0.65f, 0.75f));   // 유수실 (바다 쪽 칸)
+            }
+            if (bs.Cap > 0)
+            {
+                double capX0 = cx1 - b.CapWidth;
+                Fill(Span(X(capX0), X(cx1), Y(b.CaissonTop + (b.CapTop - b.CaissonTop) * bs.Cap), Y(b.CaissonTop)), CapColor);
+                if (bs.Cap >= 1) Fill(Span(X(capX0), X(capX0 + 1.5), Y(b.Crest), Y(b.CapTop)), CapColor);   // 파라펫
+            }
+            foreach ((double dl, string name) in new[] { (b.HighWater, "H.W.L (+)" + b.HighWater.ToString("0.00", Invariant)), (b.MeanSea, "M.S.L (+)" + b.MeanSea.ToString("0.00", Invariant)), (0.0, "L.L.W ±0.00") })
+            {
+                for (float xx = X(-6); xx < X(bot + 6); xx += 8f) Fill(new Rect(xx, Y(dl), 4f, 1f), new Color(1f, 1f, 1f, 0.6f));
+                GUI.Label(new Rect(X(bot + 6) + 2f, Y(dl) - 8f, 120f, 16f), name, _small);
+            }
+            GUI.Label(new Rect(X(-6), Y(b.SeaBed) + 2f, 200f, 16f), "해저 DL(−)" + (-b.SeaBed).ToString("0.0", Invariant), _small);
+            GUI.Label(new Rect(X(cx1) + 2f, Y(b.Crest) - 2f, 160f, 16f), "마루 DL(+)" + b.Crest.ToString("0.0", Invariant), _small);
+            GUI.Label(new Rect(r.x + 4f, r.y + 2f, secW, 16f), "표준단면 (← 바다 · 항내 →)  케이슨 " + b.CaissonWidth.ToString("0.0", Invariant) + " × " + b.CaissonHeight.ToString("0.0", Invariant) + " m", _label);
+
+            // 오른쪽: 평면 (연장 250 m + 지금 방파제 일부)
+            float px0 = r.x + secW + 90f, px1 = r.xMax - 10f;
+            double s0 = -20.0, s1 = b.Extension + 150.0;
+            float PX(double sv) => px0 + (float)((sv - s0) / (s1 - s0)) * (px1 - px0);
+            float py = r.y + r.height * 0.42f, band = 26f;
+            Fill(Span(PX(b.Extension), PX(s1), py - band / 2, py + band / 2), CapColor);
+            GUI.Label(new Rect(PX(b.Extension) + 4f, py + band / 2 + 2f, px1 - PX(b.Extension), 16f), "1단계 3.1 km →", _small);
+            if (bs.Dcm > 0) Fill(Span(PX(b.Extension), PX(b.Extension * (1 - bs.Dcm)), py + band / 2 + 20f, py + band / 2 + 26f), DcmColor);
+            if (bs.Mound > 0) Fill(Span(PX(b.Extension), PX(b.Extension * (1 - bs.Mound)), py - band / 2 - 10f, py + band / 2 + 10f), RubbleColor);
+            for (int k = 0; k < b.Caissons; k++)
+            {
+                double sb = b.Extension - k * b.CaissonLength, sa = Math.Max(0.0, sb - b.CaissonLength);
+                Rect box = Span(PX(sa) + 1f, PX(sb) - 1f, py - band / 2, py + band / 2);
+                if (k < bs.CaissonsSet) Fill(box, CaissonColor);
+                else if (k == bs.CaissonsSet && bs.Setting > 0) Fill(box, WorkingColor);
+                else { Fill(new Rect(box.x, box.y, box.width, 1f), new Color(1f, 1f, 1f, 0.35f)); Fill(new Rect(box.x, box.yMax - 1f, box.width, 1f), new Color(1f, 1f, 1f, 0.35f)); }
+                if (k < bs.CaissonsSet && bs.Cap > 0 && k < Math.Ceiling(bs.Cap * b.Caissons)) Fill(new Rect(box.x, box.y + band * 0.35f, box.width, band * 0.3f), ArmorColor);
+            }
+            // 제작장에서 기다리는 케이슨
+            int waiting = bs.CaissonsMade - bs.CaissonsSet - (bs.Setting > 0 ? 1 : 0);
+            float wy = py + band / 2 + 44f;
+            GUI.Label(new Rect(px0, wy, 260f, 16f), "제작장: 만든 " + bs.CaissonsMade + "함, 기다림 " + Math.Max(0, waiting) + "함", _small);
+            for (int k = 0; k < Math.Max(0, waiting); k++) Fill(new Rect(px0 + 160f + k * 12f, wy + 3f, 10f, 10f), CaissonColor);
+            GUI.Label(new Rect(px0, wy + 20f, px1 - px0, 16f), "이달 해상 가동률 (계절 반영): " + (b.MarineRate * BreakwaterStructures.WestSeaCalmShare[_date.Month - 1] / BreakwaterStructures.WestSeaCalmMean * 100).ToString("0.0", Invariant) + " %", _small);
+            GUI.Label(new Rect(px0, r.y + 2f, px1 - px0, 16f), "연장 " + b.Extension.ToString("0", Invariant) + " m 평면 (← 새 끝 · 지금 끝 →)", _label);
+            GUI.Label(new Rect(px0, r.y + 20f, px1 - px0, 16f), "케이슨 " + b.Caissons + "함 × 길이 " + b.CaissonLength.ToString("0", Invariant) + " m(가정)", _small);
+            GUI.Label(new Rect(px0, py - band / 2 - 30f, 360f, 16f), "놓은 케이슨 " + bs.CaissonsSet + " / " + b.Caissons + "  ·  해상 가동률 " + (b.MarineRate * 100).ToString("0", Invariant) + " %(가정)", _small);
+            float lx = r.x + 4f, ly = r.yMax - 16f;
+            lx = Legend(lx, ly, DcmColor, "지반 개량");
+            lx = Legend(lx, ly, RubbleColor, "기초 사석");
+            lx = Legend(lx, ly, CaissonColor, "케이슨");
+            lx = Legend(lx, ly, CapColor, "상치·기존 방파제");
+            lx = Legend(lx, ly, ArmorColor, "피복석");
+            Legend(lx, ly, WorkingColor, "놓는 중");
+        }
+
+        private TowerSpec _tower;
+        private static readonly Color TowerWestColor = new Color(0.82f, 0.82f, 0.80f);
+        private static readonly Color TowerEastColor = new Color(0.70f, 0.76f, 0.86f);
+        private static readonly Color StrutColor = new Color(0.95f, 0.80f, 0.25f);
+        private static readonly Color SkyColor = new Color(0.55f, 0.72f, 0.55f);
+        private static readonly Color WorkingColor = new Color(1.00f, 0.62f, 0.25f);
+
+        /// <summary>
+        /// 고층 건물 (2026-12-09, 마리나베이샌즈). 왼쪽: 1동 단면 (스카이파크 축에 직각, 왼쪽 = 서측 곧은 동, 오른쪽 = 동측 기울어진 동).
+        /// 오른쪽: 세 동을 동쪽에서 본 측면 (왼쪽 = 남쪽 1동, 오른쪽 = 북쪽 캔틸레버). 가로·세로 같은 축척. 층은 TowerProgress(자료 날짜 사이 일정 속도).
+        /// </summary>
+        private void DrawTowerElevation(Rect r)
+        {
+            TowerSpec t = _tower;
+            TowerState ts = TowerProgress.At(t, _schedule, _date);
+            HotelTower t1 = t.Towers[0];
+            double leg = t.TowerWidth / 2.0, half = t.TowerLength / 2.0;
+            double secW = leg * 2 + t1.BaseGap + 30.0, sideW = t.AxisLength + 40.0, H = t.SkyParkHeight + 20.0;
+            float scale = Mathf.Min((r.width - 110f) / (float)(secW + sideW), (r.height - 104f) / (float)H);
+            float baseY = r.y + 40f + (float)H * scale;
+            float Y(double z) => baseY - (float)z * scale;
+            Fill(Span(r.x, r.xMax, baseY, baseY + 4f), new Color(0.45f, 0.42f, 0.36f));   // 매립지 지반
+
+            // 왼쪽: 1동 단면
+            float x0 = r.x + 20f + 15f * scale;
+            float XV(double v) => x0 + (float)(v + leg) * scale;   // 서측 동 바깥면 = -leg
+            int whole = (int)Math.Floor(ts.Floors + 1e-9);
+            double part = ts.Floors - whole;
+            for (int f = 0; f < whole + (part > 0.02 ? 1 : 0); f++)
+            {
+                double z0 = t.FloorHeight(f), z1 = f < whole ? t.FloorHeight(f + 1) : t.FloorHeight(f + part);
+                Color cw = f < whole ? TowerWestColor : WorkingColor, ce = f < whole ? TowerEastColor : WorkingColor;
+                Fill(Span(XV(-leg), XV(0) - 0.5f, Y(z1), Y(z0) - 0.5f), cw);
+                double g = t.Gap(t1, (z0 + z1) / 2.0);
+                Fill(Span(XV(g), XV(g + leg), Y(z1), Y(z0) - 0.5f), ce);
+            }
+            foreach (int f in ts.Struts)
+            {
+                double z = t.FloorHeight(f), g = t.Gap(t1, z);
+                Fill(Span(XV(0), XV(g), Y(z) - 1.5f, Y(z) + 1.5f), StrutColor);
+                GUI.Label(new Rect(XV(g) + 4f, Y(z) - 8f, 120f, 16f), f + "층 스트럿", _small);
+            }
+            if (ts.Floors >= t.JoinFloor)
+                GUI.Label(new Rect(XV(leg) + 4f, Y(t.JoinHeight) - 18f, 150f, 16f), "← " + t.JoinFloor + "층 (" + t.JoinHeight.ToString("0", Invariant) + " m) 연결", _small);
+            if (ts.TopFrames > 0 || ts.LiftedSegments > 0)
+                Fill(Span(XV(-leg) - 4f, XV(leg) + 4f, Y(t.SkyParkHeight + 6), Y(t.SkyParkHeight)), SkyColor);
+            GUI.Label(new Rect(r.x + 4f, r.y + 2f, 400f, 16f), "1동 단면 (서 ← → 동)  ·  골조 " + ts.Floors.ToString("0", Invariant) + " / " + t.Floors + "층, 높이 " + t.FloorHeight(ts.Floors).ToString("0", Invariant) + " m", _label);
+
+            // 오른쪽: 세 동 측면 (축 방향)
+            float sx0 = XV(leg + t1.BaseGap) + 70f;
+            float XS(double s) => sx0 + (float)(s + 20.0) * scale;
+            for (int i = 0; i < t.Towers.Count; i++)
+            {
+                double sc = t.TowerStation(i);
+                double h = t.FloorHeight(ts.Floors);
+                Fill(Span(XS(sc - half), XS(sc + half), Y(h), baseY), TowerWestColor);
+                if (part > 0.02) Fill(Span(XS(sc - half), XS(sc + half), Y(h), Y(t.FloorHeight(whole))), WorkingColor);
+                GUI.Label(new Rect(XS(sc - half), baseY + 6f, 120f, 16f), t.Towers[i].Name, _small);
+            }
+            if (ts.TopFrames > 0)
+                for (int i = 0; i < 2; i++)
+                {
+                    double sc = t.TowerStation(i);
+                    Fill(Span(XS(sc - half), XS(sc - half + t.TowerLength * ts.TopFrames), Y(t.SkyParkHeight + 6), Y(t.SkyParkHeight)), SkyColor);
+                }
+            for (int k = 0; k < t.Segments.Count; k++)
+            {
+                SkyParkSegment g = t.Segments[k];
+                if (k < ts.LiftedSegments) Fill(Span(XS(g.From), XS(g.To), Y(t.SkyParkHeight + 6), Y(t.SkyParkHeight)), SkyColor);
+                else if (k == ts.LiftedSegments && ts.LiftingFraction > 0)
+                {
+                    double z = t.SkyParkHeight * ts.LiftingFraction;
+                    Fill(Span(XS(g.From), XS(g.To), Y(z + 6), Y(z)), WorkingColor);
+                    float mx = (XS(g.From) + XS(g.To)) / 2f;
+                    for (float yy = Y(t.SkyParkHeight); yy < Y(z + 6); yy += 6f) Fill(new Rect(mx, yy, 1f, 3f), new Color(1f, 1f, 1f, 0.7f));   // 스트랜드 케이블
+                    GUI.Label(new Rect(XS(g.To) + 4f, Y(z + 6) - 2f, 200f, 16f), g.Name + " " + g.Tons.ToString("N0", Invariant) + " t ↑", _small);
+                }
+            }
+            GUI.Label(new Rect(sx0, r.y + 20f, 460f, 16f), "세 동 측면 (동쪽에서, ← 남 · 북 →)  스카이파크 바닥 " + t.SkyParkHeight.ToString("0", Invariant) + " m, 캔틸레버 " + t.Cantilever.ToString("0.#", Invariant) + " m", _small);
+            GUI.Label(new Rect(sx0, baseY + 22f, 520f, 16f), "스카이파크 조각 " + ts.LiftedSegments + " / " + t.Segments.Count + "  (브리지 트러스 6 · 박스 거더 2 · 캔틸레버 6, 순서는 그림용)", _small);
+            float lx = r.x + 4f, ly = r.yMax - 16f;
+            lx = Legend(lx, ly, TowerWestColor, "서측(곧은) 동·측면");
+            lx = Legend(lx, ly, TowerEastColor, "동측(기울어진) 동");
+            lx = Legend(lx, ly, StrutColor, "가설 스트럿");
+            lx = Legend(lx, ly, SkyColor, "스카이파크");
+            Legend(lx, ly, WorkingColor, "짓는 중·인양 중");
         }
 
         private double Progress(ScheduleWork w) => w == null ? 0.0 : Progress(w.Start, w.Finish);
@@ -628,6 +857,8 @@ namespace CivilTwin.Runtime
             if (_tunnel != null) sb.Append("막장 진행은 일정 속도로 그린 그림이다. 실제 계산(지보 패턴·1발파 싸이클)은 [부지] → ").Append(_tunnel.Name).Append(" 굴착.");
             if (_dam != null) sb.Append("단면은 공개 높이·사면 구배, 높이는 단면적이 시간에 비례한다고 본 그림이다. 체적 계산은 [부지] → ").Append(_dam.Name).Append(" 쌓기.");
             if (_bridge != null) sb.Append("보고서에서 자료 확인점(2009.6 상판 완료, 2009.10 준공)과 비교한다. 노선: OpenStreetMap.");
+            if (_breakwater != null) sb.Append("계획 공정: 작업 날짜 = 물량 ÷ 작업 속도(가정) ÷ 해상 가동률 " + (_breakwater.MarineRate * 100).ToString("0", Invariant) + " %(가정). 목표를 지키는 최소 가동률 " + (StandardSchedules.MinMarineRate(_breakwater) * 100).ToString("0.0", Invariant) + " %는 보고서에.");
+            if (_tower != null) sb.Append("층당 일수 역산(아래 23개 층 " + StandardSchedules.LowerCycle(_tower).ToString("0.0", Invariant) + "일, 위 32개 층 " + StandardSchedules.UpperCycle(_tower).ToString("0.0", Invariant) + "일)과 스카이파크 인양 검산은 보고서에. 위치: OpenStreetMap.");
             return sb.Append("</color>").ToString();
         }
 

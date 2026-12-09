@@ -1,0 +1,58 @@
+# 2026-12-09 HL D&I한라 새만금 신항 방파제 연장: 현장, 방파제 공정표, 시공 단계(단면·3D), 보고서
+
+wait 4
+button 현대건설
+wait 0.3
+button 10.
+wait 4
+capture 00_site
+button 대안
+wait 0.3
+button 방파제 네트워크 공정표
+wait 1
+capture 01_schedule
+button 대안
+wait 0.3
+button 방파제 시공 단계
+wait 0.5
+button 1 착공
+wait 0.5
+capture 02_start
+button 3 지반
+wait 0.5
+capture 03_dcm
+button 4 기초
+wait 0.5
+capture 04_mound
+button 6 거치
+wait 0.5
+capture 05_setting
+button 7 상치
+wait 0.5
+capture 06_cap
+button 9 준공
+wait 0.5
+capture 07_target
+button 3D로 보기
+wait 1
+button 3 지반
+wait 1
+capture 08_3d_dcm
+button 4 기초
+wait 1
+capture 09_3d_mound
+button 6 거치
+wait 1
+capture 10_3d_setting
+button 7 상치
+wait 1
+capture 10b_3d_cap
+button 9 준공
+wait 1
+capture 11_3d_target
+button 단면으로 보기
+wait 0.5
+button 보고서 저장
+wait 1
+capture 12_report_saved
+quit

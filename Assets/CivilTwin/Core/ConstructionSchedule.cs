@@ -22,7 +22,7 @@ namespace CivilTwin.Core
     }
 
     /// <summary>구조물 종류 — 단계 화면의 그림과 보고서의 종류별 절을 고른다</summary>
-    public enum StructureKind { Dam, Tunnel, Bridge }
+    public enum StructureKind { Dam, Tunnel, Bridge, Tower, Breakwater }
 
     /// <summary>단계 화면에서 한 단계씩 넘겨 볼 날짜 (제목·설명)</summary>
     public sealed class ConstructionStep
@@ -59,6 +59,8 @@ namespace CivilTwin.Core
         public DateTime ProjectStart;
         /// <summary>공식 준공일</summary>
         public DateTime Completion;
+        /// <summary>시공 중인 현장의 계획이면 true — Completion은 준공 "목표"이고 작업 날짜는 계산이다 (2026-12-09, 한라 새만금 방파제)</summary>
+        public bool Planned;
         public readonly List<ScheduleWork> Works = new List<ScheduleWork>();
         /// <summary>날짜만 있는 사건 (작업 기간이 아닌 것): (날짜, 내용, 출처)</summary>
         public readonly List<(DateTime date, string text, string source)> Milestones = new List<(DateTime, string, string)>();
@@ -117,6 +119,8 @@ namespace CivilTwin.Core
                 { PumpedStorageStructures.CheongsongFile, () => StandardSchedules.PumpedStorage(PumpedStorageStructures.Cheongsong) },
                 { PumpedStorageStructures.YecheonFile, () => StandardSchedules.PumpedStorage(PumpedStorageStructures.Yecheon) },
                 { BridgeStructures.IncheonFile, () => StandardSchedules.Bridge(BridgeStructures.Incheon) },
+                { TowerStructures.MarinaBaySandsFile, () => StandardSchedules.Tower(TowerStructures.MarinaBaySands) },
+                { BreakwaterStructures.SaemangeumFile, () => StandardSchedules.Breakwater(BreakwaterStructures.Saemangeum) },
             };
 
         /// <summary>현장 지형 파일 이름으로 시공 공정 자료를 찾는다 (없으면 null)</summary>
@@ -137,6 +141,10 @@ namespace CivilTwin.Core
             if (s == null) return null;
             BridgeSpec b = s.Kind == StructureKind.Bridge ? BridgeStructures.Find(s.SiteFile) : null;
             if (b != null) return new BridgeReportPart(b, s);
+            TowerSpec t = s.Kind == StructureKind.Tower ? TowerStructures.Find(s.SiteFile) : null;
+            if (t != null) return new TowerReportPart(t);
+            BreakwaterSpec bw = s.Kind == StructureKind.Breakwater ? BreakwaterStructures.Find(s.SiteFile) : null;
+            if (bw != null) return new BreakwaterReportPart(bw);
             PumpedStoragePlant p = PumpedStorageStructures.Find(s.SiteFile);
             return p != null ? new PumpedStorageReportPart(p) : null;
         }

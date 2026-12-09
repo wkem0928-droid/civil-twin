@@ -339,7 +339,7 @@ button 부지
 log [6-9] 인천대교: 교량 공정표 → 단계 보기 → 3 주탑 → 5 상판 → 3D → 측면 → 8 준공
 button IPARK
 wait 0.3
-button 9.
+button 11.
 wait 4
 button 대안
 wait 0.3

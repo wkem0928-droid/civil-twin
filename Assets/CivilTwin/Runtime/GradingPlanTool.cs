@@ -810,6 +810,11 @@ namespace CivilTwin.Runtime
             // 터널 보기 중에는 터널 도구가 글상자를 그린다 (부지가 없을 때의 [시작하기] 안내와 겹치지 않게, 2026-11-21).
             var tunnel = GetComponent<TunnelTool>();
             if (!_hasPad && tunnel != null && tunnel.IsOn) return;
+            // 네트워크 공정표·시공 단계 화면이 위쪽을 덮고 있으면 그 뒤에 글상자를 그리지 않는다
+            // (실행 파일에서 [시작하기] 글이 조작 상자 뒤로 흐리게 비쳤다, 2026-12-09)
+            var stageView = GetComponent<DamSectionView>();
+            var scheduleView = GetComponent<ScheduleView>();
+            if ((stageView != null && stageView.IsOpen) || (scheduleView != null && scheduleView.IsOpen)) return;
 
             // 오른쪽 정보 글상자 (InfoBox, 2026-11-21): 오른쪽 위 메뉴 바로 아래, 폭 제한·줄바꿈, [접기] 버튼
             Rect bar = ControlBar.BarRect;

@@ -41,6 +41,8 @@ namespace CivilTwin.Tests
         [TestCase("posco_sanseong.asc", 248, 228, 383340.0, 292800.0, 0.50, 705.01)]
         [TestCase("hdc_seoul_chuncheon.asc", 414, 299, 244050.0, 562920.0, 48.96, 628.35)]
         [TestCase("landmark_incheon_bridge.asc", 505, 373, 155250.0, 531780.0, -10.00, 168.93)]   // 랜드마크 인천대교 (2026-11-27), 바다 = 0 m로 평평
+        [TestCase("ssangyong_marina_bay_sands.asc", 142, 138, 28950.0, 27480.0, -6.08, 56.77)]   // 쌍용건설 마리나베이샌즈 (2026-12-09), EPSG:3414, 호텔 자리 4 m로 평평
+        [TestCase("halla_saemangeum_newport.asc", 480, 480, 143100.0, 345900.0, -2.07, 191.63)]   // HL D&I한라 새만금 신항 방파제 (2026-12-09), EPSG:5186
         public void 파일의_크기_위치_표고_범위가_GDAL_정보와_같다(
             string fileName, int columns, int rows, double xllCorner, double yllCorner, double min, double max)
         {
@@ -74,6 +76,12 @@ namespace CivilTwin.Tests
         [TestCase("lotte_anyang_seongnam.asc", 137, 109, 220.39, "청계산3터널 동쪽 입구")]
         [TestCase("hdc_seoul_chuncheon.asc", 145, 162, 147.27, "미사터널 서쪽 입구")]
         [TestCase("hdc_seoul_chuncheon.asc", 354, 253, 119.04, "강촌 나들목")]
+        [TestCase("ssangyong_marina_bay_sands.asc", 69, 69, 4.00, "마리나베이샌즈 2동 자리 (평평하게 한 칸)")]
+        [TestCase("ssangyong_marina_bay_sands.asc", 73, 67, 6.77, "호텔 동쪽 (그대로 둔 칸)")]
+        [TestCase("ssangyong_marina_bay_sands.asc", 70, 80, 0.82, "마리나베이 바다 쪽")]
+        [TestCase("halla_saemangeum_newport.asc", 302, 393, 191.63, "가장 높은 칸 (신시도 쪽)")]
+        [TestCase("halla_saemangeum_newport.asc", 190, 269, 0.00, "방파제 북쪽 끝 자리 — 바다 0 m (방파제 준공 2016 전 촬영)")]
+        [TestCase("halla_saemangeum_newport.asc", 397, 236, 4.23, "새만금 방조제 위 (방파제에서 동쪽 약 6.1 km)")]
         public void 아는_지점의_표고가_GDAL_값과_같다(
             string fileName, int col, int row, double expected, string what)
         {
